@@ -15,11 +15,11 @@ input{width:100%;padding:14px;border:1px solid var(--gold2);border-radius:10px;b
 .action{border:1px solid var(--gold2);background:transparent;color:var(--cream);border-radius:10px;padding:12px 15px;font:600 13px system-ui;cursor:pointer}.action.primary{background:var(--gold);color:#24191f;border-color:var(--gold);width:100%}.action:disabled{opacity:.5}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.door{min-height:76px;border:1px solid #74513e;border-radius:13px;background:linear-gradient(145deg,#493038,#2a1d23);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;box-shadow:0 5px 16px #0004}.door{position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}.door:not(:disabled):hover{transform:translateY(-3px);border-color:#e5c58f;box-shadow:0 0 18px #d6ad7040,0 8px 20px #0006}.door:not(:disabled):active{transform:scale(.97)}.door .symbol{font:16px system-ui;color:var(--gold)}.door .number{font-size:25px}.door.special{background:linear-gradient(145deg,#76552f,#38251f 75%);border-color:#e5c58f;box-shadow:0 0 16px #d6ad7040}.door.special .number{color:#ffe6ad}.door.locked{background:#211a1f;color:#827579;border-color:#46363d;cursor:not-allowed;box-shadow:none}.door.done .symbol{color:#b4c9a5}
 /* Ouverture cinématique des cases */
-.door.opening{z-index:2;transform:perspective(500px) rotateX(-18deg) scale(1.08);border-color:#ffe6ad;animation:doorOpen .82s cubic-bezier(.18,.78,.22,1) both;box-shadow:0 0 12px #e5c58f80,0 0 34px #e5c58f65,0 12px 26px #0008}
+.door.opening{z-index:5;transform-style:preserve-3d;backface-visibility:visible;transform-origin:center center;will-change:transform; border-color:#ffe6ad;animation:doorOpen 1.35s cubic-bezier(.16,.78,.2,1) both;box-shadow:0 0 18px #ffe6ad,0 0 48px #e5c58f90,0 28px 42px #000b}
 .door.opening::before{content:"";position:absolute;inset:-45%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 9%,#fff0c8 10%,transparent 13% 24%,#e5c58f 25%,transparent 28% 49%,#fff0c8 50%,transparent 54% 74%,#e5c58f 75%,transparent 79%);animation:goldBurst .82s ease-out both;opacity:0}
 .door.opening::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#fff0c8;font-size:30px;text-shadow:0 0 8px #fff,0 0 22px #e5c58f;pointer-events:none;animation:caseSpark .82s ease-out both}
 .door.opened{border-color:#e5c58f;box-shadow:0 0 15px #e5c58f45,inset 0 0 18px #e5c58f18}
-@keyframes doorOpen{0%{transform:perspective(500px) rotateX(0) scale(1)}28%{transform:perspective(500px) rotateX(-24deg) scale(1.1)}58%{transform:perspective(500px) rotateX(8deg) scale(1.07)}100%{transform:perspective(500px) rotateX(0) scale(1.03)}}
+@keyframes doorOpen{0%{transform:perspective(1100px) translateZ(0) rotateY(0) rotateX(0) scale(1)}18%{transform:perspective(1100px) translateZ(55px) rotateY(28deg) rotateX(-13deg) scale(1.16)}42%{transform:perspective(1100px) translateZ(78px) rotateY(178deg) rotateX(7deg) scale(1.22)}63%{transform:perspective(1100px) translateZ(65px) rotateY(315deg) rotateX(-5deg) scale(1.18)}82%{transform:perspective(1100px) translateZ(32px) rotateY(370deg) rotateX(3deg) scale(1.09)}100%{transform:perspective(1100px) translateZ(0) rotateY(360deg) rotateX(0) scale(1.04)}}
 @keyframes goldBurst{0%{opacity:0;transform:rotate(0) scale(.18)}30%{opacity:.95}100%{opacity:0;transform:rotate(65deg) scale(1.25)}}
 @keyframes caseSpark{0%{opacity:0;transform:scale(.15) rotate(-35deg)}28%{opacity:1;transform:scale(1.25) rotate(12deg)}100%{opacity:0;transform:scale(2.2) rotate(45deg)}}
 @media(prefers-reduced-motion:reduce){.door.opening,.door.opening::before,.door.opening::after{animation-duration:.01ms}}
@@ -33,14 +33,14 @@ input{width:100%;padding:14px;border:1px solid var(--gold2);border-radius:10px;b
 <header><div class="kicker">ÉDITION PRIVÉE · DÉCEMBRE 2026</div><h1>OUR LITTLE SECRET</h1><p class="subtitle">Solène &amp; Tom · 24 jours rien que nous deux</p><div class="heart">♥</div></header>
 <div class="rule"></div>
 <section class="panel" id="loginPanel"><h2>Un petit secret à deux</h2><p class="muted">Entre ton code pour découvrir les surprises du calendrier.</p><form id="loginForm"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="••••" aria-label="Code secret" required><button class="action primary" id="loginBtn" type="submit">Déverrouiller le calendrier</button></form><p class="status" id="loginStatus" role="status"></p></section>
-<section id="calendar" class="hidden" aria-label="Calendrier de l'Avent"><div class="soundrow"><button class="soundtoggle" id="soundToggle" type="button" aria-pressed="false">♫ Son d’ouverture : désactivé</button></div><div class="grid" id="grid"></div><div class="progressline"><span id="available">CASES DISPONIBLES</span><span id="completed">0 surprise réalisée</span></div><div class="track"><div class="fill" id="fill"></div></div><div class="status" id="calendarStatus"></div></section>
+<section id="calendar" class="hidden" aria-label="Calendrier de l'Avent"><div class="grid" id="grid"></div><div class="progressline"><span id="available">CASES DISPONIBLES</span><span id="completed">0 surprise réalisée</span></div><div class="track"><div class="fill" id="fill"></div></div><div class="status" id="calendarStatus"></div></section>
 <section class="detail" id="detail" aria-live="polite"><div class="detailtop"><span class="tag" id="category"></span><span class="date" id="date"></span></div><h3 id="title"></h3><p class="desc" id="description"></p><div class="missionlabel">VOTRE PETITE MISSION</div><p class="mission" id="mission"></p><div class="actions"><button class="action primary" id="doneBtn">Marquer comme réalisée ✓</button><button class="action" id="logoutBtn">Verrouiller</button></div></section>
 <p class="note">Fait avec amour, un soupçon d'audace et beaucoup de complicité ♥<br>Chaque surprise se découvre à son rythme. Tout se fait à deux, avec envie et sans obligation.</p>
 </main>
 <script>
 const API="https://our-little-secret-api.azazaz-az-e11.workers.dev";
 const $=id=>document.getElementById(id);
-let token="", availableThrough=0, selected=0, done=[], soundEnabled=false;
+let token="", availableThrough=0, selected=0, done=[], soundEnabled=true;
 try{done=JSON.parse(localStorage.getItem("our-little-secret-done-v1")||"[]")}catch(e){}
 function updateProgress(){ $("completed").textContent=done.length+" surprise"+(done.length>1?"s":"")+" réalisée"+(done.length>1?"s":""); $("fill").style.width=(done.length/24*100)+"%"; }
 async function login(event){event.preventDefault();const pin=$("pin").value.trim();$("loginBtn").disabled=true;$("loginStatus").textContent="Vérification du code…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Connexion impossible");token=data.token;availableThrough=data.availableThrough;$("loginPanel").classList.add("hidden");$("calendar").classList.remove("hidden");$("loginStatus").textContent="";renderGrid();}catch(e){$("loginStatus").textContent=e.message==="Code incorrect"?"Ce code ne correspond pas. Réessaie.":"Impossible de se connecter. Vérifie ta connexion et réessaie.";}finally{$("loginBtn").disabled=false;$("pin").value="";}}
@@ -51,6 +51,7 @@ function playOpeningSound(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return;
   const ctx=new AudioCtx();
+  if(ctx.state==="suspended")ctx.resume();
   const now=ctx.currentTime;
   [[880,0],[1174.66,.12],[1567.98,.25]].forEach(([freq,delay])=>{
    const osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -80,12 +81,6 @@ async function openSurprise(day){
   $("detail").classList.remove("visible");void $("detail").offsetWidth;$("detail").classList.add("visible");$("detail").scrollIntoView({behavior:"smooth",block:"start"});$("calendarStatus").textContent="";
  }catch(e){if(door)door.classList.remove("opening");$("calendarStatus").textContent="Cette surprise n'a pas pu être ouverte. Reconnecte-toi si nécessaire.";}
 }
-$("soundToggle").addEventListener("click",()=>{
- soundEnabled=!soundEnabled;
- $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
- $("soundToggle").textContent=soundEnabled?"♫ Son d’ouverture : activé":"♫ Son d’ouverture : désactivé";
- if(soundEnabled)playOpeningSound();
-});
 $("loginForm").addEventListener("submit",login);
 $("doneBtn").addEventListener("click",()=>{if(!selected)return;if(!done.includes(selected))done.push(selected);localStorage.setItem("our-little-secret-done-v1",JSON.stringify(done));$("doneBtn").textContent="Déjà réalisée ✓";renderGrid();});
 $("logoutBtn").addEventListener("click",()=>{token="";selected=0;$("detail").classList.remove("visible");$("calendar").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("loginStatus").textContent="Calendrier verrouillé.";});
