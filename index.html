@@ -43,8 +43,53 @@ const $=id=>document.getElementById(id);
 let token="", availableThrough=0, selected=0, done=[], soundEnabled=true, audioContext=null;
 try{done=JSON.parse(localStorage.getItem("our-little-secret-done-v1")||"[]")}catch(e){}
 function updateProgress(){ $("completed").textContent=done.length+" surprise"+(done.length>1?"s":"")+" réalisée"+(done.length>1?"s":""); $("fill").style.width=(done.length/24*100)+"%"; }
-async function login(event){event.preventDefault();const pin=$("pin").value.trim();$("loginBtn").disabled=true;$("loginStatus").textContent="Vérification du code…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Connexion impossible");token=data.token;availableThrough=data.availableThrough;$("loginPanel").classList.add("hidden");$("calendar").classList.remove("hidden");$("loginStatus").textContent="";renderGrid();}catch(e){$("loginStatus").textContent=e.message==="Code incorrect"?"Ce code ne correspond pas. Réessaie.":"Impossible de se connecter. Vérifie ta connexion et réessaie.";}finally{$("loginBtn").disabled=false;$("pin").value="";}}
+async function login(event){event.preventDefault();prepareAudioFromGesture();const pin=$("pin").value.trim();$("loginBtn").disabled=true;$("loginStatus").textContent="Vérification du code…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Connexion impossible");token=data.token;availableThrough=data.availableThrough;$("loginPanel").classList.add("hidden");$("calendar").classList.remove("hidden");$("loginStatus").textContent="";renderGrid();startAmbientMusic();}catch(e){$("loginStatus").textContent=e.message==="Code incorrect"?"Ce code ne correspond pas. Réessaie.":"Impossible de se connecter. Vérifie ta connexion et réessaie.";}finally{$("loginBtn").disabled=false;$("pin").value="";}}
 function renderGrid(){$("grid").innerHTML="";for(let day=1;day<=24;day++){const b=document.createElement("button");b.dataset.day=day;b.className="door"+(day===24?" special":"")+(day>availableThrough?" locked":"")+(done.includes(day)?" done":"");b.disabled=day>availableThrough;b.innerHTML='<span class="symbol">'+(done.includes(day)?"✓":day>availableThrough?(day===24?"✧":"🔒"):day===24?"❖":"✦")+'</span><span class="number">'+day+'</span>';b.addEventListener("click",()=>openSurprise(day));$("grid").appendChild(b);} $("available").textContent=availableThrough+" / 24 CASES DISPONIBLES";updateProgress();}
+let ambientTimer=null, ambientVoices=[];
+function prepareAudioFromGesture(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  if(!audioContext)audioContext=new AudioCtx();
+  if(audioContext.state==="suspended")audioContext.resume();
+ }catch(e){}
+}
+function startAmbientMusic(){
+ try{
+  prepareAudioFromGesture();
+  const ctx=audioContext;if(!ctx)return;
+  if(ambientTimer)clearTimeout(ambientTimer);
+  const progression=[[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,293.66]];
+  let chordIndex=0;
+  const playChord=()=>{
+   if(!token||document.hidden)return;
+   if(ctx.state!=="running"){ctx.resume().then(()=>{if(token)playChord();}).catch(()=>{});return;}
+   const now=ctx.currentTime;
+   ambientVoices.forEach(v=>{try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(.0001,now,.35);v.osc.stop(now+1.5);}catch(e){}});
+   ambientVoices=[];
+   progression[chordIndex].forEach((freq,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type="sine";osc.frequency.value=freq;
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.linearRampToValueAtTime(i===0?.018:.012,now+2.2);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now);
+    ambientVoices.push({osc,gain});
+   });
+   chordIndex=(chordIndex+1)%progression.length;
+   ambientTimer=setTimeout(playChord,6200);
+  };
+  playChord();
+ }catch(e){console.warn("Musique d'ambiance indisponible",e);}
+}
+function stopAmbientMusic(){
+ if(ambientTimer)clearTimeout(ambientTimer);ambientTimer=null;
+ if(audioContext&&ambientVoices.length){
+  const now=audioContext.currentTime;
+  ambientVoices.forEach(v=>{try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(.0001,now,.18);v.osc.stop(now+1.2);}catch(e){}});
+  ambientVoices=[];
+ }
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAmbientMusic();else if(token)startAmbientMusic();});
 async function playOpeningSound(){
  if(!soundEnabled)return;
  try{
@@ -87,5 +132,5 @@ async function openSurprise(day){
 }
 $("loginForm").addEventListener("submit",login);
 $("doneBtn").addEventListener("click",()=>{if(!selected)return;if(!done.includes(selected))done.push(selected);localStorage.setItem("our-little-secret-done-v1",JSON.stringify(done));$("doneBtn").textContent="Déjà réalisée ✓";renderGrid();});
-$("logoutBtn").addEventListener("click",()=>{token="";selected=0;$("detail").classList.remove("visible");$("calendar").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("loginStatus").textContent="Calendrier verrouillé.";});
+$("logoutBtn").addEventListener("click",()=>{stopAmbientMusic();token="";selected=0;$("detail").classList.remove("visible");$("calendar").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("loginStatus").textContent="Calendrier verrouillé.";});
 </script></body></html>
